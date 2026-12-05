@@ -137,6 +137,7 @@ reelspan.autodms.logs(monitor["monitor_id"])
 | `dms` | `conversations`, `send` |
 | `autodms` | `start`, `list`, `get`, `logs`, `pause`, `resume`, `stop`, `check`, `delete` |
 | `youtube` | `subtitles.list/add/delete`, `set_thumbnail` |
+| `instagram` | `accounts`, `select_account` |
 | `facebook` | `pages`, `select_page`, `clear_page`, `page_info`, `update_page_info` |
 | `linkedin` | `pages`, `select_page`, `clear_page` |
 | `google_business` | `locations`, `select_location`, `clear_location` |

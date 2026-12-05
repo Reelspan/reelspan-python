@@ -181,6 +181,7 @@ class Reelspan:
         self.dms = _Dms(self)
         self.autodms = _AutoDms(self)
         self.youtube = _YouTube(self)
+        self.instagram = _Instagram(self)
         self.facebook = _Facebook(self)
         self.linkedin = _LinkedIn(self)
         self.google_business = _GoogleBusiness(self)
@@ -930,6 +931,18 @@ class _YouTube(_Group):
         if thumbnail is None or _is_url(thumbnail):
             return self._c.request("POST", "/v1/youtube/thumbnail", json_body={**target, "thumbnail_url": thumbnail, "thumbnail_media_id": media_id})
         return self._c.request("POST", "/v1/youtube/thumbnail", form=target, files=[("thumbnail", thumbnail)])
+
+
+class _Instagram(_Group):
+    """The Instagram accounts shared with a profile's Instagram connection, and which one posts go to."""
+
+    def accounts(self, username: str) -> Dict[str, Any]:
+        """One per Facebook Page that was shared and has an Instagram professional account."""
+        return self._c.request("GET", "/v1/instagram/accounts", query={"profile_username": username})
+
+    def select_account(self, username: str, account_id: str) -> Dict[str, Any]:
+        """The account the profile posts to; the first shared one is used until one is chosen."""
+        return self._c.request("POST", "/v1/instagram/account", json_body={"profile_username": username, "instagram_account_id": account_id})
 
 
 class _Facebook(_Group):

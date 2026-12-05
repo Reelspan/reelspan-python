@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- `instagram.accounts(username)` and `instagram.select_account(username, account_id)`: when several Instagram
+  accounts were shared with a connection, list them and choose the one the profile posts to.
+
 ## 1.2.0
 
 - `accounts.health(username)`: checks live that each connected account is still signed in, and when its access runs

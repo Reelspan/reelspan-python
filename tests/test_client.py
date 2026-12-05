@@ -212,6 +212,9 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(json.loads(SEEN[2]["body"]), {"user": "brand", "video_id": "v1", "thumbnail_url": "https://example.com/t.jpg"})
 
     def test_lookups_analytics_and_preferences(self):
+        self.client.instagram.select_account("brand", "ig2")
+        self.assertEqual(json.loads(SEEN[0]["body"]), {"profile_username": "brand", "instagram_account_id": "ig2"})
+        SEEN.clear()
         self.client.facebook.select_page("brand", "p1")
         self.assertEqual(json.loads(SEEN[0]["body"]), {"profile_username": "brand", "facebook_page_id": "p1"})
         self.client.pinterest.sections("brand", "b 1")
