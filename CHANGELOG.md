@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+
+- `reframe.edit(reframe_id, scenes)`: correct a reframe scene by scene, for free: follow a different person, show a
+  scene whole, stack two people (tall shapes), keep a point in the picture, or `"auto"` to undo.
+- Each of a reframe's `scenes` now has its `index`, the `faces` in it, who speaks from when (`speakers`) and the `edit`
+  applied; `layout` can be `split`; `editable` says whether it can be corrected.
+- Reframing now hears who speaks and watches whose lips move, cutting to each speaker as they start.
+
 ## 1.4.0
 
 - AI reframing: `posts.video` takes `reframe=True` (the video in the shape each network shows best), `aspects`

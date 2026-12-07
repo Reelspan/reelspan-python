@@ -677,6 +677,13 @@ class _Reframe(_Group):
     def list(self, *, media_id: Optional[str] = None, limit: Optional[int] = None) -> Dict[str, Any]:
         return self._c.request("GET", "/v1/reframe", query={"media_id": media_id, "limit": limit})
 
+    def edit(self, reframe_id: str, scenes: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+        """Corrects scenes and makes the video again, for free (the AI isn't asked again). Each scene is
+        ``{"scene": 0, "layout": ...}``: ``"follow"`` with ``"face"`` (an index into the scene's ``faces``), ``"fit"``
+        (shown whole), ``"split"`` with ``"faces": [top, bottom]`` (tall shapes), ``"focus"`` with ``"focus": [x, y]``
+        (shares of the picture), or ``"auto"`` to go back to the AI's choice. Then ``wait`` for the new video."""
+        return self._c.request("POST", f"/v1/reframe/{parse.quote(reframe_id)}/edit", json_body={"scenes": [dict(x) for x in scenes]})
+
     def wait(self, reframe_id: str, timeout: float = 900) -> Dict[str, Any]:
         """Polls every 3 seconds until the reframe completes or fails, or ``timeout`` seconds pass."""
         until = time.monotonic() + timeout

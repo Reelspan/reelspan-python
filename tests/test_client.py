@@ -111,6 +111,11 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(SEEN[0]["path"], "/v1/reframe")
         self.assertEqual(json.loads(SEEN[0]["body"]), {"media_id": "med_1", "aspect": "9:16", "save_to_library": True})
 
+    def test_reframe_edit_sends_the_scenes(self):
+        self.client.reframe.edit("rf_1", [{"scene": 0, "layout": "split", "faces": [1, 0]}])
+        self.assertEqual(SEEN[0]["path"], "/v1/reframe/rf_1/edit")
+        self.assertEqual(json.loads(SEEN[0]["body"]), {"scenes": [{"scene": 0, "layout": "split", "faces": [1, 0]}]})
+
     def test_a_url_is_sent_as_a_field(self):
         self.client.posts.photos("brand", ["instagram"], ["https://example.com/a.jpg"], "Hi")
         self.assertIn(b'name="photos[]"\r\n\r\nhttps://example.com/a.jpg', SEEN[0]["body"])
