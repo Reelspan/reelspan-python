@@ -7,7 +7,7 @@
 - Each of a reframe's `scenes` now has its `index`, the `faces` in it, who speaks from when (`speakers`) and the `edit`
   applied; `layout` can be `split`; `editable` says whether it can be corrected.
 - Reframing now hears who speaks and watches whose lips move, cutting to each speaker as they start.
-- Reframing costs one AI credit per started minute of video, paid once for every shape of it.
+- Reframing costs one AI credit per started minute of video, for each shape.
 
 ## 1.4.0
 

@@ -665,7 +665,7 @@ class _Ai(_Group):
 
 class _Reframe(_Group):
     """AI reframe: a video in another shape, following the subject scene by scene (or showing a scene whole on a
-    blurred background). One AI credit per started minute of video, paid once for every shape of it. For a post, pass ``reframe=True`` to ``posts.video``."""
+    blurred background). One AI credit per started minute of video, for each shape. For a post, pass ``reframe=True`` to ``posts.video``."""
 
     def create(self, media_id: str, aspect: str, *, fill: Optional[str] = None, save_to_library: Optional[bool] = None) -> Dict[str, Any]:
         """Starts a reframe (or returns the one already made): ``aspect`` is 9:16, 4:5, 1:1, 2:3, 4:3 or 16:9."""
