@@ -99,6 +99,18 @@ class ClientTest(unittest.TestCase):
         self.assertIn(b'name="repeat_times"\r\n\r\n3', body)
         self.assertIn(b'filename="clip.mp4"\r\nContent-Type: video/mp4\r\n\r\n\x00\x01video', body)
 
+    def test_a_video_post_sends_the_reframe_fields(self):
+        self.client.posts.video("brand", ["tiktok", "youtube"], video_media_id="med_1", reframe=True, aspects={"youtube": "original"}, reframe_fill="black")
+        body = SEEN[0]["body"]
+        self.assertIn(b'name="reframe"\r\n\r\ntrue', body)
+        self.assertIn(b'name="youtube_aspect"\r\n\r\noriginal', body)
+        self.assertIn(b'name="reframe_fill"\r\n\r\nblack', body)
+
+    def test_reframe_create_sends_json(self):
+        self.client.reframe.create("med_1", "9:16", save_to_library=True)
+        self.assertEqual(SEEN[0]["path"], "/v1/reframe")
+        self.assertEqual(json.loads(SEEN[0]["body"]), {"media_id": "med_1", "aspect": "9:16", "save_to_library": True})
+
     def test_a_url_is_sent_as_a_field(self):
         self.client.posts.photos("brand", ["instagram"], ["https://example.com/a.jpg"], "Hi")
         self.assertIn(b'name="photos[]"\r\n\r\nhttps://example.com/a.jpg', SEEN[0]["body"])

@@ -174,6 +174,7 @@ class Reelspan:
         self.library = _Library(self)
         self.ai = _Ai(self)
         self.pinterest = _Pinterest(self)
+        self.reframe = _Reframe(self)
         self.analytics = _Analytics(self)
         self.approvals = _Approvals(self)
         self.webhooks = _Webhooks(self)
@@ -395,13 +396,21 @@ class _Posts(_Group):
     def _key(self, kw: Dict[str, Any]) -> str:
         return kw.pop("idempotency_key", None) or str(uuid.uuid4())
 
-    def video(self, user: str, platforms: Sequence[str], video: Optional[FileInput] = None, title: Optional[str] = None, *, video_media_id: Optional[str] = None, thumbnail: Optional[FileInput] = None, **kw: Any) -> Dict[str, Any]:
+    def video(self, user: str, platforms: Sequence[str], video: Optional[FileInput] = None, title: Optional[str] = None, *, video_media_id: Optional[str] = None, thumbnail: Optional[FileInput] = None, reframe: Optional[bool] = None, aspects: Optional[Mapping[str, str]] = None, reframe_fill: Optional[str] = None, **kw: Any) -> Dict[str, Any]:
         """A video path, (name, bytes), or a public URL; or video_media_id from media.upload / the library.
 
-        Files from 90 MB go up to storage in parts first.
+        Files from 90 MB go up to storage in parts first. ``reframe=True`` reframes the video with AI into the shape
+        each network shows best (left out: the workspace preference); ``aspects`` sets a shape per network, e.g.
+        ``{"youtube": "9:16", "linkedin": "1:1"}`` (``"original"`` keeps it); ``reframe_fill`` is ``"blur"`` or ``"black"``.
         """
         key = self._key(kw)
         form = _common(user, platforms, title, kw)
+        if reframe is not None:
+            form["reframe"] = "true" if reframe else "false"
+        if reframe_fill:
+            form["reframe_fill"] = reframe_fill
+        for network, aspect in (aspects or {}).items():
+            form[f"{network}_aspect"] = aspect
         files: List[Tuple[str, FileInput]] = []
         if video is not None and not video_media_id and not _is_url(video) and _Source(video).size >= self._c._direct_upload_bytes:
             video_media_id = self._c.media.upload(video, kind="video")["media_id"]
@@ -652,6 +661,30 @@ class _Ai(_Group):
     def rewrite_captions(self, content: Mapping[str, Any], platforms: Optional[Sequence[str]] = None, language: Optional[str] = None, instructions: Optional[str] = None) -> Dict[str, Any]:
         """Your captions, adapted to each network's style and limits: ``{"youtube": {"title": "..."}}``."""
         return self._c.request("POST", "/v1/ai/rewrite-captions", json_body={"content": dict(content), "platforms": list(platforms) if platforms else None, "language": language, "instructions": instructions})
+
+
+class _Reframe(_Group):
+    """AI reframe: a video in another shape, following the subject scene by scene (or showing a scene whole on a
+    blurred background). One AI credit per started 5 minutes. For a post, pass ``reframe=True`` to ``posts.video``."""
+
+    def create(self, media_id: str, aspect: str, *, fill: Optional[str] = None, save_to_library: Optional[bool] = None) -> Dict[str, Any]:
+        """Starts a reframe (or returns the one already made): ``aspect`` is 9:16, 4:5, 1:1, 2:3, 4:3 or 16:9."""
+        return self._c.request("POST", "/v1/reframe", json_body={"media_id": media_id, "aspect": aspect, "fill": fill, "save_to_library": save_to_library})
+
+    def get(self, reframe_id: str) -> Dict[str, Any]:
+        return self._c.request("GET", f"/v1/reframe/{parse.quote(reframe_id)}")
+
+    def list(self, *, media_id: Optional[str] = None, limit: Optional[int] = None) -> Dict[str, Any]:
+        return self._c.request("GET", "/v1/reframe", query={"media_id": media_id, "limit": limit})
+
+    def wait(self, reframe_id: str, timeout: float = 900) -> Dict[str, Any]:
+        """Polls every 3 seconds until the reframe completes or fails, or ``timeout`` seconds pass."""
+        until = time.monotonic() + timeout
+        while True:
+            r = self.get(reframe_id)
+            if r.get("status") in ("completed", "failed") or time.monotonic() > until:
+                return r
+            time.sleep(3)
 
 
 class _Pinterest(_Group):
@@ -1012,18 +1045,22 @@ _UNSET: Any = object()
 
 
 class _Preferences(_Group):
-    """Workspace preferences: the first day of the week, and the zone scheduled_date is read in when a post sends none."""
+    """Workspace preferences: the first day of the week, the zone scheduled_date is read in when a post sends none, and
+    whether video posts are reframed with AI for each network by default."""
 
     def get(self) -> Dict[str, Any]:
         return self._c.request("GET", "/v1/preferences")
 
-    def set(self, *, week_start_day: Optional[int] = _UNSET, timezone: Optional[str] = _UNSET) -> Dict[str, Any]:
-        """Send only what changes: ``week_start_day`` 0 (Sunday) or 1 (Monday); ``timezone=None`` goes back to UTC."""
+    def set(self, *, week_start_day: Optional[int] = _UNSET, timezone: Optional[str] = _UNSET, reframe: Optional[bool] = _UNSET) -> Dict[str, Any]:
+        """Send only what changes: ``week_start_day`` 0 (Sunday) or 1 (Monday); ``timezone=None`` goes back to UTC;
+        ``reframe=True`` reframes every video post for each network unless it sends ``reframe=False``."""
         body = _Exact()
         if week_start_day is not _UNSET:
             body["weekStartDay"] = week_start_day
         if timezone is not _UNSET:
             body["timezone"] = timezone
+        if reframe is not _UNSET:
+            body["reframe"] = reframe
         return self._c.request("POST", "/v1/preferences", json_body=body)
 
 

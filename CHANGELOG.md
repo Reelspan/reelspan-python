@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- AI reframing: `posts.video` takes `reframe=True` (the video in the shape each network shows best), `aspects`
+  (a shape per network, e.g. `{"youtube": "9:16"}`) and `reframe_fill` (`"blur"` or `"black"`).
+- `reframe.create`, `get`, `list` and `wait`: reframe a video on its own, to preview it or keep it in the library.
+- `preferences.set(reframe=True)` reframes every video post by default.
+
 ## 1.3.0
 
 - `instagram.accounts(username)` and `instagram.select_account(username, account_id)`: when several Instagram
