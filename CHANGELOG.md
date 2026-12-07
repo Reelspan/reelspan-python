@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+
+- Reframe scenes can have `"layout": "split"`: two people far apart, each in a panel of their own, one above the
+  other (tall shapes).
+
 ## 1.4.0
 
 - AI reframing: `posts.video` takes `reframe=True` (the video in the shape each network shows best), `aspects`
