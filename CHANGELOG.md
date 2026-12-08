@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- Medium: publish stories to your Medium account or a publication. Connect it with
+  `accounts.connect(username, "medium", token=..., publication=...)`, then post with `posts.text` and the
+  `medium_*` settings: `medium_title`, `medium_tags` (3 kept), `medium_canonical_url`, `medium_publish_status`
+  (`public`, `draft` or `unlisted`), `medium_license` and `medium_notify_followers`.
+
 ## 1.5.0
 
 - `reframe.edit(reframe_id, scenes)`: correct a reframe scene by scene, for free: follow a different person, show a
