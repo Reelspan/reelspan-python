@@ -651,8 +651,9 @@ class _Media(_Group):
 
 
 class _Library(_Group):
-    def list(self, kind: Optional[str] = None, limit: Optional[int] = None, before: Optional[str] = None) -> Dict[str, Any]:
-        return self._c.request("GET", "/v1/library", query={"kind": kind, "limit": limit, "before": before})
+    def list(self, kind: Optional[str] = None, limit: Optional[int] = None, before: Optional[str] = None, *, q: Optional[str] = None, sort: Optional[str] = None, cursor: Optional[str] = None) -> Dict[str, Any]:
+        """Newest first unless sort says otherwise (oldest, largest, smallest, name); pass next_cursor as cursor for more."""
+        return self._c.request("GET", "/v1/library", query={"kind": kind, "limit": limit, "before": before, "q": q, "sort": sort, "cursor": cursor})
 
     def keep(self, media_ids: Sequence[str], title: Optional[str] = None) -> Dict[str, Any]:
         return self._c.request("POST", "/v1/library", json_body={"media_ids": list(media_ids), "title": title})
@@ -663,6 +664,14 @@ class _Library(_Group):
 
     def remove(self, media_id: str) -> Dict[str, Any]:
         return self._c.request("DELETE", f"/v1/library/{parse.quote(media_id)}")
+
+    def remove_many(self, media_ids: Sequence[str]) -> Dict[str, Any]:
+        """Up to 100 at once; ids not in the library are skipped."""
+        return self._c.request("POST", "/v1/library/remove", json_body={"media_ids": list(media_ids)})
+
+    def rename(self, media_id: str, title: Optional[str]) -> Dict[str, Any]:
+        """A new name; None shows the file name again."""
+        return self._c.request("PATCH", f"/v1/library/{parse.quote(media_id)}", json_body={"title": title})
 
     def file_url(self, media_id: str) -> str:
         """A short-lived link to download the file."""
