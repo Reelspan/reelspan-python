@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0
+
+- `profiles.update(username, display_name=..., image=..., image_url=..., remove_image=True)`: edit a profile's display
+  name and give it a picture (PNG, JPEG, WebP or GIF up to 5 MB, as a path, `(name, bytes)` or a public link). The
+  picture is cropped to a square and kept as a 256x256 WebP; `remove_image=True` removes it.
+- Profiles now have `image_url`: the profile's picture, or `None`.
+
 ## 1.6.0
 
 - Medium: publish stories to your Medium account or a publication. Connect it with

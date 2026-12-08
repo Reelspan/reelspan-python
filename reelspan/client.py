@@ -63,6 +63,10 @@ class _Exact(dict):
     """A JSON body sent as it is, None values included (as null)."""
 
 
+# an argument left out (None has a meaning of its own: clear the value)
+_KEEP: Any = object()
+
+
 class RateLimit(dict):
     """The rate limit the API reported on the last answer: limit, remaining, reset (a Unix time)."""
 
@@ -340,6 +344,29 @@ class _Profiles(_Group):
 
     def rename(self, username: str, display_name: Optional[str]) -> Dict[str, Any]:
         return self._c.request("PATCH", f"/v1/profiles/{parse.quote(username)}", json_body={"display_name": display_name})
+
+    def update(self, username: str, *, display_name: Optional[str] = _KEEP, image: Optional[FileInput] = None, image_url: Optional[str] = _KEEP, remove_image: bool = False) -> Dict[str, Any]:
+        """Changes a profile's display name and/or picture; what you leave out stays as it is.
+
+        ``display_name=None`` clears the name. The picture is a PNG, JPEG, WebP or GIF up to 5 MB: ``image`` is a path,
+        ``(name, bytes)`` or a public link, ``image_url`` a public link. It is cropped to a square and kept as a 256x256
+        WebP, returned as the profile's ``image_url``. ``remove_image=True`` (or ``image_url=None``) removes it.
+        """
+        path = f"/v1/profiles/{parse.quote(username)}"
+        if image is not None and not _is_url(image):
+            form: Dict[str, Any] = {}
+            if display_name is not _KEEP:
+                form["display_name"] = display_name or ""
+            return self._c.request("PATCH", path, form=form, files=[("image", image)])
+        body = _Exact()
+        if display_name is not _KEEP:
+            body["display_name"] = display_name
+        link = image if image is not None else image_url
+        if link is not _KEEP and link is not None:
+            body["image_url"] = link
+        if remove_image or (image is None and image_url is None):
+            body["remove_image"] = True
+        return self._c.request("PATCH", path, json_body=body)
 
     def delete(self, username: str) -> Dict[str, Any]:
         return self._c.request("DELETE", "/v1/profiles", json_body={"username": username})

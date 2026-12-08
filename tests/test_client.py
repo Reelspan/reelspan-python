@@ -89,6 +89,20 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(req["headers"]["Authorization"], "Bearer rs_test_abc")
         self.assertEqual(json.loads(req["body"]), {"username": "brand", "display_name": "Brand"})
 
+    def test_edits_a_profile(self):
+        self.client.profiles.update("brand", display_name="Brand Co", image_url="https://example.com/logo.png")
+        self.assertEqual(SEEN[0]["method"], "PATCH")
+        self.assertEqual(SEEN[0]["path"], "/v1/profiles/brand")
+        self.assertEqual(json.loads(SEEN[0]["body"]), {"display_name": "Brand Co", "image_url": "https://example.com/logo.png"})
+        self.client.profiles.update("brand", image=("logo.png", b"\x89PNG"), display_name=None)
+        body = SEEN[1]["body"]
+        self.assertIn(b'name="display_name"\r\n\r\n\r\n', body)
+        self.assertIn(b'filename="logo.png"\r\nContent-Type: image/png\r\n\r\n\x89PNG', body)
+        self.client.profiles.update("brand", remove_image=True)
+        self.assertEqual(json.loads(SEEN[2]["body"]), {"remove_image": True})
+        self.client.profiles.update("brand", display_name=None)
+        self.assertEqual(json.loads(SEEN[3]["body"]), {"display_name": None})
+
     def test_uploads_a_video_with_its_fields(self):
         self.client.posts.video("brand", ["tiktok", "youtube"], ("clip.mp4", b"\x00\x01video", "video/mp4"), "Launch", scheduled_date="2026-12-01T09:00:00", repeat_every="week", repeat_times=3)
         req = SEEN[0]
