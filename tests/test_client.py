@@ -260,6 +260,8 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(SEEN[5]["path"], "/v1/publishing-limits?profile_username=brand&refresh=true")
         self.client.preferences.set(timezone=None)
         self.assertEqual(json.loads(SEEN[6]["body"]), {"timezone": None})
+        self.client.offers.get()
+        self.assertEqual((SEEN[7]["method"], SEEN[7]["path"]), ("GET", "/v1/offers"))
 
 
 class WebhookTest(unittest.TestCase):

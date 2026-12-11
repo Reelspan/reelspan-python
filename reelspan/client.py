@@ -193,6 +193,7 @@ class Reelspan:
         self.tiktok = _TikTok(self)
         self.reddit = _Reddit(self)
         self.preferences = _Preferences(self)
+        self.offers = _Offers(self)
 
     def __repr__(self) -> str:
         return f"Reelspan(base_url={self._base!r})"
@@ -1105,6 +1106,16 @@ class _Preferences(_Group):
         if reframe is not _UNSET:
             body["reframe"] = reframe
         return self._c.request("POST", "/v1/preferences", json_body=body)
+
+
+class _Offers(_Group):
+    """Pricing beyond the list: the seasonal offer while it runs, this workspace's own discount, and its plan."""
+
+    def get(self) -> Dict[str, Any]:
+        """``offer``: the seasonal offer while one runs (``label``, ``code``, ``ends_at``, ``applies_to`` ``yearly`` or
+        ``all``, ``applied_automatically``, ``checkout_url``), else ``None``; ``your_discount``: ``{code, label}`` on this
+        workspace's current subscription, else ``None``; ``plan`` and ``can_upgrade``."""
+        return self._c.request("GET", "/v1/offers")
 
 
 def verify_webhook(raw_body: Union[str, bytes], signature: Optional[str], timestamp: Optional[str], secret: str, tolerance: int = 300) -> bool:

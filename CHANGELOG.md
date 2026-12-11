@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0
+
+- `offers.get()`: the seasonal offer while one runs (`label`, `code`, `ends_at`, `applies_to` `yearly` or `all`,
+  applied at checkout on its own on the billing page at `checkout_url`), the discount on this workspace's
+  subscription (`your_discount`), its `plan` and `can_upgrade`. `offer` and `your_discount` are `None` when there is
+  none.
+
 ## 1.7.0
 
 - `profiles.update(username, display_name=..., image=..., image_url=..., remove_image=True)`: edit a profile's display
