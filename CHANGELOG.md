@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+
+- `connect.oauth_start("instagram", login="instagram")`: connect Instagram with Instagram's own login, for a Business or Creator
+  account with no Facebook Page. Without `login` (or with `facebook`) it goes through the linked Facebook Page.
+
 ## 1.8.0
 
 - `offers.get()`: the seasonal offer while one runs (`label`, `code`, `ends_at`, `applies_to` `yearly` or `all`,

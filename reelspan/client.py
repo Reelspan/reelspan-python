@@ -415,9 +415,16 @@ class _Connect(_Group):
             raise ReelspanError(status, body)
         return body
 
-    def oauth_start(self, platform: str, profile: Optional[str] = None, redirect_url: Optional[str] = None) -> Dict[str, Any]:
-        """Starts an OAuth connection; send the person to the returned authorize_url."""
-        return self._c.request("POST", f"/v1/oauth/{parse.quote(platform)}/start", json_body={"profile": profile, "redirect_url": redirect_url})
+    def oauth_start(self, platform: str, profile: Optional[str] = None, redirect_url: Optional[str] = None, login: Optional[str] = None) -> Dict[str, Any]:
+        """Starts an OAuth connection; send the person to the returned authorize_url.
+
+        ``login="instagram"`` (Instagram only) signs in with Instagram itself, for a Business or Creator account with no
+        Facebook Page; ``"facebook"`` (the default) goes through the linked Facebook Page.
+        """
+        body: Dict[str, Any] = {"profile": profile, "redirect_url": redirect_url}
+        if login is not None:
+            body["login"] = login
+        return self._c.request("POST", f"/v1/oauth/{parse.quote(platform)}/start", json_body=body)
 
 
 class _Posts(_Group):
