@@ -4,6 +4,7 @@
 
 - `connect.oauth_start("instagram", login="instagram")`: connect Instagram with Instagram's own login, for a Business or Creator
   account with no Facebook Page. Without `login` (or with `facebook`) it goes through the linked Facebook Page.
+- `instagram.accounts()`: `page_id` is `null` for accounts connected without a Facebook Page.
 
 ## 1.8.0
 
