@@ -600,18 +600,6 @@ class _Queue(_Group):
 
 
 class _Media(_Group):
-    def create_upload_link(self, kind: Optional[str] = None, max_files: Optional[int] = None, note: Optional[str] = None) -> Dict[str, Any]:
-        """A one-time page (valid an hour) where someone drops photos, videos or PDFs into your workspace without signing in.
-
-        Send them ``url``, then call ``get_upload_link(id)`` for the media_ids of what arrived. For AI chats that can't
-        pass an attached file, and for collecting files from a client. ``kind`` is any, video, photo or document.
-        """
-        return self._c.request("POST", "/v1/media/upload-links", json_body={"kind": kind, "max_files": max_files, "note": note})
-
-    def get_upload_link(self, id: str) -> Dict[str, Any]:
-        """What has arrived on an upload link; ``status`` is ``done`` once they pressed Done."""
-        return self._c.request("GET", f"/v1/media/upload-links/{parse.quote(id)}")
-
     def upload(self, file: FileInput, kind: Optional[str] = None, save: bool = False, title: Optional[str] = None, on_progress: Optional[Callable[[int, int], None]] = None) -> Dict[str, Any]:
         """Uploads a file once and returns its media_id, to post or keep in the library.
 

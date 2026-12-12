@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1
+
+- Removed `media.create_upload_link` and `media.get_upload_link`, added in 1.10.0: the upload-link endpoints
+  were withdrawn before anyone could use them.
+
 ## 1.10.0
 
 - `media.create_upload_link(kind=..., max_files=..., note=...)`: a one-time page, valid an hour, where someone drops
