@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0
+
+- `media.create_upload_link(kind=..., max_files=..., note=...)`: a one-time page, valid an hour, where someone drops
+  photos, videos or PDFs into your workspace without signing in. Send them its `url`; `media.get_upload_link(id)` then
+  lists what arrived, with a `media_id` for each file to post with. `status` is `done` once they pressed Done.
+
 ## 1.9.0
 
 - `connect.oauth_start("instagram", login="instagram")`: connect Instagram with Instagram's own login, for a Business or Creator
