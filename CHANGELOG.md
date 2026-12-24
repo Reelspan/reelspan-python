@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.11.0
+
+- `tiktok.inbox_cleared(username)`: when TikTok says an account's inbox is full, Reelspan now pauses posts to that
+  inbox (`post_mode="MEDIA_UPLOAD"`) and refuses new ones at once with HTTP 409 and `error_code` `tiktok_inbox_full`
+  (with `paused_since` and `next_test_at`), instead of sending each one to be refused. One post an hour is let
+  through to test the inbox, and the pause lifts when TikTok takes it. Call `inbox_cleared` after posting or deleting
+  the drafts in the TikTok app to resume at once. Direct posts are never paused.
+- `accounts.health()`: each TikTok account has `inbox_paused` (`since`, `next_test_at`, `message`) while it is
+  paused, and `ok` is False.
+
 ## 1.10.1
 
 - Removed `media.create_upload_link` and `media.get_upload_link`, added in 1.10.0: the upload-link endpoints

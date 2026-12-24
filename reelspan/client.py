@@ -1085,6 +1085,16 @@ class _TikTok(_Group):
         """What the profile's TikTok account may post: privacy levels, interactions and its longest video."""
         return self._c.request("GET", "/v1/tiktok/creator-info", query={"profile_username": username})
 
+    def inbox_cleared(self, username: str) -> Dict[str, Any]:
+        """Say the profile's TikTok inbox has room again.
+
+        When TikTok says an inbox is full, Reelspan pauses posts to it (post_mode MEDIA_UPLOAD) and refuses new ones
+        with error_code ``tiktok_inbox_full``. Call this after posting or deleting the drafts in the TikTok app to
+        resume at once (it also resumes on its own when an hourly test post goes through). ``was_paused`` is False
+        when it wasn't paused.
+        """
+        return self._c.request("POST", "/v1/tiktok/inbox-cleared", json_body={"profile_username": username})
+
 
 class _Reddit(_Group):
     def posts(self, username: str, limit: Optional[int] = None, after: Optional[str] = None) -> Dict[str, Any]:
