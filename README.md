@@ -128,11 +128,17 @@ reelspan.autodms.logs(monitor["monitor_id"])
 | account | `me()`, `platforms()`, `permissions()`, `activity()`, `publishing_limits()`, `preferences.get/set` |
 | `profiles` | `list`, `get`, `create`, `rename`, `delete` |
 | `accounts`, `connect` | `accounts.connect/disconnect`, `connect.link/validate/oauth_start` |
-| `posts` | `video`, `photos`, `text`, `document`, `status`, `wait`, `retry`, `history`, `all`, `edit`, `unpublish`, `repost` |
+| `posts` | `video`, `photos`, `text`, `document`, `validate`, `status`, `wait`, `retry`, `history`, `all`, `edit`, `unpublish`, `repost` |
 | `scheduled` | `list`, `get`, `edit`, `cancel`, `preview`, `thumbnail` |
 | `queue` | `settings`, `set_settings`, `preview`, `next_slot`, `mark_full`, `mark_open` |
 | `media`, `library` | `media.upload`; `library.list/keep/import_url/remove/file_url` |
 | `analytics` | `account`, `history`, `post`, `post_by_id`, `impressions`, `best_times`, `report` |
+| `short_links` | `create`, `list`, `get`, `delete` |
+| `bio` | `get`, `set`, `add_link`, `remove_link` |
+| `evergreen` | `list`, `get`, `set`, `stop` |
+| `templates` | `list`, `get`, `create`, `update`, `delete` |
+| `clips` | `create`, `get`, `list`, `wait` |
+| `competitors` | `list`, `add`, `history`, `remove` |
 | `comments` | `list`, `all`, `create`, `reply`, `private_reply`, `moderate`, `delete` |
 | `dms` | `conversations`, `send` |
 | `autodms` | `start`, `list`, `get`, `logs`, `pause`, `resume`, `stop`, `check`, `delete` |

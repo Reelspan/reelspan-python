@@ -264,6 +264,67 @@ class ClientTest(unittest.TestCase):
         self.assertEqual((SEEN[7]["method"], SEEN[7]["path"]), ("GET", "/v1/offers"))
 
 
+    def test_validates_a_post(self):
+        self.client.posts.validate("brand", ["tiktok"], title="Launch", video="https://example.com/a.mp4", media={"size_bytes": 1000}, reframe=True, extra={"tiktok_privacy_level": "PUBLIC_TO_EVERYONE"})
+        req = SEEN[0]
+        self.assertEqual((req["method"], req["path"]), ("POST", "/v1/posts/validate"))
+        self.assertEqual(json.loads(req["body"]), {"user": "brand", "platform": ["tiktok"], "title": "Launch", "tiktok_privacy_level": "PUBLIC_TO_EVERYONE", "kind": "video", "reframe": "true", "video": "https://example.com/a.mp4", "media": {"size_bytes": 1000}})
+
+    def test_short_links_and_bio(self):
+        self.client.short_links.create("brand", "https://example.com", utm_source="tiktok", utm_campaign="launch")
+        self.assertEqual(SEEN[0]["path"], "/v1/short-links")
+        self.assertEqual(json.loads(SEEN[0]["body"]), {"profile_username": "brand", "url": "https://example.com", "utm_source": "tiktok", "utm_campaign": "launch"})
+        self.client.short_links.list("brand", limit=10)
+        self.assertEqual(SEEN[1]["path"], "/v1/short-links?profile_username=brand&limit=10")
+        self.client.short_links.get("sl_1", days=7)
+        self.assertEqual(SEEN[2]["path"], "/v1/short-links/sl_1?days=7")
+        self.client.short_links.delete("sl_1")
+        self.assertEqual((SEEN[3]["method"], SEEN[3]["path"]), ("DELETE", "/v1/short-links/sl_1"))
+        self.client.bio.set("brand", slug="brand", published=True, avatar_url=None, links=[{"id": "bl_1", "title": "Shop", "url": "https://example.com/shop"}])
+        self.assertEqual((SEEN[4]["method"], SEEN[4]["path"]), ("PUT", "/v1/bio"))
+        self.assertEqual(json.loads(SEEN[4]["body"]), {"profile_username": "brand", "slug": "brand", "published": True, "avatar_url": None, "links": [{"id": "bl_1", "title": "Shop", "url": "https://example.com/shop"}]})
+        self.client.bio.get("brand")
+        self.assertEqual(SEEN[5]["path"], "/v1/bio?profile_username=brand")
+        self.client.bio.add_link("brand", "Blog", "https://example.com/blog", visible=False)
+        self.assertEqual(json.loads(SEEN[6]["body"]), {"profile_username": "brand", "title": "Blog", "url": "https://example.com/blog", "visible": False})
+        self.client.bio.remove_link("brand", "bl_2")
+        self.assertEqual((SEEN[7]["method"], SEEN[7]["path"]), ("DELETE", "/v1/bio/links/bl_2?profile_username=brand"))
+
+    def test_evergreen_and_templates(self):
+        self.client.evergreen.set("req_1", 4, 3, platforms=["x"])
+        self.assertEqual((SEEN[0]["method"], SEEN[0]["path"]), ("PUT", "/v1/evergreen/req_1"))
+        self.assertEqual(json.loads(SEEN[0]["body"]), {"every_weeks": 4, "max_times": 3, "platforms": ["x"]})
+        self.client.evergreen.list("brand")
+        self.assertEqual(SEEN[1]["path"], "/v1/evergreen?profile_username=brand")
+        self.client.evergreen.stop("req_1")
+        self.assertEqual((SEEN[2]["method"], SEEN[2]["path"]), ("DELETE", "/v1/evergreen/req_1"))
+        self.client.templates.create("hashtags", "Launch", "#launch")
+        self.assertEqual(json.loads(SEEN[3]["body"]), {"kind": "hashtags", "name": "Launch", "body": "#launch"})
+        self.client.templates.update("tpl_1", name="New", username=None)
+        self.assertEqual((SEEN[4]["method"], SEEN[4]["path"]), ("PATCH", "/v1/templates/tpl_1"))
+        self.assertEqual(json.loads(SEEN[4]["body"]), {"name": "New", "profile_username": None})
+        self.client.templates.list(kind="caption", username="brand")
+        self.assertEqual(SEEN[5]["path"], "/v1/templates?kind=caption&profile_username=brand")
+        self.client.templates.delete("tpl_1")
+        self.assertEqual(SEEN[6]["method"], "DELETE")
+
+    def test_clips_and_competitors(self):
+        self.client.clips.create("med_1")
+        self.assertEqual((SEEN[0]["path"], json.loads(SEEN[0]["body"])), ("/v1/clips", {"media_id": "med_1"}))
+        self.client.clips.list(media_id="med_1", limit=5)
+        self.assertEqual(SEEN[1]["path"], "/v1/clips?media_id=med_1&limit=5")
+        self.client.clips.get("clj_1")
+        self.assertEqual(SEEN[2]["path"], "/v1/clips/clj_1")
+        self.client.competitors.add("@name", platform="youtube")
+        self.assertEqual(json.loads(SEEN[3]["body"]), {"account": "@name", "platform": "youtube"})
+        self.client.competitors.history("cmp_1", days=90)
+        self.assertEqual(SEEN[4]["path"], "/v1/competitors/cmp_1/history?days=90")
+        self.client.competitors.remove("cmp_1")
+        self.assertEqual((SEEN[5]["method"], SEEN[5]["path"]), ("DELETE", "/v1/competitors/cmp_1"))
+        self.client.competitors.list()
+        self.assertEqual(SEEN[6]["path"], "/v1/competitors")
+
+
 class WebhookTest(unittest.TestCase):
     def sign(self, ts: str, body: str, secret: str = "whsec_1") -> str:
         return "sha256=" + hmac.new(secret.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()

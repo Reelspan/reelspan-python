@@ -194,6 +194,12 @@ class Reelspan:
         self.reddit = _Reddit(self)
         self.preferences = _Preferences(self)
         self.offers = _Offers(self)
+        self.short_links = _ShortLinks(self)
+        self.bio = _Bio(self)
+        self.evergreen = _Evergreen(self)
+        self.templates = _Templates(self)
+        self.clips = _Clips(self)
+        self.competitors = _Competitors(self)
 
     def __repr__(self) -> str:
         return f"Reelspan(base_url={self._base!r})"
@@ -490,6 +496,35 @@ class _Posts(_Group):
         elif document is not None and not document_media_id:
             files.append(("document", document))
         return self._c.request("POST", "/v1/posts/document", form=form, files=files, idempotency_key=key)
+
+    def validate(self, user: str, platforms: Sequence[str], *, kind: str = "video", title: Optional[str] = None, video_media_id: Optional[str] = None, video: Optional[str] = None, photo_media_ids: Optional[Sequence[str]] = None, photos: Optional[Sequence[str]] = None, document_media_id: Optional[str] = None, document: Optional[str] = None, media: Optional[Union[Mapping[str, Any], Sequence[Mapping[str, Any]]]] = None, reframe: Optional[bool] = None, aspects: Optional[Mapping[str, str]] = None, reframe_fill: Optional[str] = None, **kw: Any) -> Dict[str, Any]:
+        """Runs the publish checks for each network without publishing, storing or counting anything.
+
+        Takes the same fields as the publish methods (``kind`` is ``video``, ``photo``, ``text`` or ``document``). Name
+        media by id or URL; for a URL, ``media`` says what it holds (``size_bytes``, ``duration_seconds``, ``width``,
+        ``height``), one per photo URL. Returns ``ok`` and each network's ``errors`` and ``warnings``.
+        """
+        kw.pop("idempotency_key", None)
+        body = _common(user, platforms, title, kw)
+        body.pop("async_upload", None)
+        body["platform"] = body.pop("platform[]")
+        body["kind"] = kind
+        if reframe is not None:
+            body["reframe"] = "true" if reframe else "false"
+        if reframe_fill:
+            body["reframe_fill"] = reframe_fill
+        for network, aspect in (aspects or {}).items():
+            body[f"{network}_aspect"] = aspect
+        body.update({
+            "video_media_id": video_media_id,
+            "video": video,
+            "photo_media_ids": list(photo_media_ids) if photo_media_ids else None,
+            "photos": list(photos) if photos else None,
+            "document_media_id": document_media_id,
+            "document": document,
+            "media": (dict(media) if isinstance(media, Mapping) else [dict(m) for m in media]) if media is not None else None,
+        })
+        return self._c.request("POST", "/v1/posts/validate", json_body=body)
 
     def status(self, request_id: Optional[str] = None, job_id: Optional[str] = None, wait_seconds: Optional[int] = None) -> Dict[str, Any]:
         """Each network's result. ``wait_seconds`` (up to 120) has the answer wait until every network has finished."""
@@ -1133,6 +1168,144 @@ class _Offers(_Group):
         ``all``, ``applied_automatically``, ``checkout_url``), else ``None``; ``your_discount``: ``{code, label}`` on this
         workspace's current subscription, else ``None``; ``plan`` and ``can_upgrade``."""
         return self._c.request("GET", "/v1/offers")
+
+
+class _ShortLinks(_Group):
+    """UTM short links: each redirects to its address with the tags set and counts clicks by day (no cookies, no IP addresses kept)."""
+
+    def create(self, username: str, url: str, *, utm_source: Optional[str] = None, utm_medium: Optional[str] = None, utm_campaign: Optional[str] = None, utm_content: Optional[str] = None, utm_term: Optional[str] = None, platform: Optional[str] = None) -> Dict[str, Any]:
+        return self._c.request("POST", "/v1/short-links", json_body={"profile_username": username, "url": url, "utm_source": utm_source, "utm_medium": utm_medium, "utm_campaign": utm_campaign, "utm_content": utm_content, "utm_term": utm_term, "platform": platform})
+
+    def list(self, username: str, limit: Optional[int] = None) -> Dict[str, Any]:
+        return self._c.request("GET", "/v1/short-links", query={"profile_username": username, "limit": limit})
+
+    def get(self, link_id: str, days: Optional[int] = None) -> Dict[str, Any]:
+        """With its clicks per day (UTC) over the last ``days`` (default 30)."""
+        return self._c.request("GET", f"/v1/short-links/{parse.quote(link_id)}", query={"days": days})
+
+    def delete(self, link_id: str) -> Dict[str, Any]:
+        """It stops redirecting."""
+        return self._c.request("DELETE", f"/v1/short-links/{parse.quote(link_id)}")
+
+
+def _bio_link(link: Mapping[str, Any]) -> Dict[str, Any]:
+    return {k: link[k] for k in ("id", "title", "url", "thumbnail_url", "visible") if k in link}
+
+
+class _Bio(_Group):
+    """A profile's link-in-bio page: a public page at the app's /b/{slug} with its links and their clicks."""
+
+    def get(self, username: str) -> Dict[str, Any]:
+        return self._c.request("GET", "/v1/bio", query={"profile_username": username})
+
+    def set(self, username: str, *, slug: Optional[str] = _UNSET, published: Optional[bool] = _UNSET, title: Optional[str] = _UNSET, about: Optional[str] = _UNSET, avatar_url: Optional[str] = _UNSET, show_posts: Optional[bool] = _UNSET, indexable: Optional[bool] = _UNSET, accent: Optional[str] = _UNSET, links: Optional[Sequence[Mapping[str, Any]]] = _UNSET) -> Dict[str, Any]:
+        """Creates or changes the page; what you leave out stays as it is. It answers 404 until ``published=True``.
+        ``links``, when sent, replaces the whole list: each is ``{"title", "url", "thumbnail_url", "visible"}``, with
+        the link's ``id`` to keep it and its clicks. ``avatar_url=None`` or ``accent=None`` clears it."""
+        body = _Exact(profile_username=username)
+        for k, v in (("slug", slug), ("published", published), ("title", title), ("about", about), ("avatar_url", avatar_url), ("show_posts", show_posts), ("indexable", indexable), ("accent", accent)):
+            if v is not _UNSET:
+                body[k] = v
+        if links is not _UNSET and links is not None:
+            body["links"] = [_bio_link(x) for x in links]
+        return self._c.request("PUT", "/v1/bio", json_body=body)
+
+    def add_link(self, username: str, title: str, url: str, *, thumbnail_url: Optional[str] = None, visible: Optional[bool] = None) -> Dict[str, Any]:
+        """Adds a link at the end."""
+        return self._c.request("POST", "/v1/bio/links", json_body={"profile_username": username, "title": title, "url": url, "thumbnail_url": thumbnail_url, "visible": visible})
+
+    def remove_link(self, username: str, link_id: str) -> Dict[str, Any]:
+        return self._c.request("DELETE", f"/v1/bio/links/{parse.quote(link_id)}", query={"profile_username": username})
+
+
+class _Evergreen(_Group):
+    """Evergreen posts: a published post sent again every few weeks, each copy a new post in the profile's next free queue slot."""
+
+    def list(self, username: Optional[str] = None) -> Dict[str, Any]:
+        return self._c.request("GET", "/v1/evergreen", query={"profile_username": username})
+
+    def get(self, request_id: str) -> Dict[str, Any]:
+        return self._c.request("GET", f"/v1/evergreen/{parse.quote(request_id)}")
+
+    def set(self, request_id: str, every_weeks: int, max_times: int, platforms: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+        """A copy every ``every_weeks`` weeks (1 to 52), up to ``max_times`` copies (1 to 52); each counts as an upload.
+        Calling it again changes the settings."""
+        return self._c.request("PUT", f"/v1/evergreen/{parse.quote(request_id)}", json_body={"every_weeks": every_weeks, "max_times": max_times, "platforms": list(platforms) if platforms else None})
+
+    def stop(self, request_id: str) -> Dict[str, Any]:
+        """No more copies; those already queued stay (cancel them with ``scheduled.cancel``)."""
+        return self._c.request("DELETE", f"/v1/evergreen/{parse.quote(request_id)}")
+
+
+class _Templates(_Group):
+    """Saved captions, hashtag groups and first comments (``kind``: ``caption``, ``hashtags``, ``first_comment``)."""
+
+    def list(self, kind: Optional[str] = None, username: Optional[str] = None) -> Dict[str, Any]:
+        """With ``username``, the ones that profile can use: the workspace's and its own."""
+        return self._c.request("GET", "/v1/templates", query={"kind": kind, "profile_username": username})
+
+    def get(self, template_id: str) -> Dict[str, Any]:
+        return self._c.request("GET", f"/v1/templates/{parse.quote(template_id)}")
+
+    def create(self, kind: str, name: str, body: str, username: Optional[str] = None) -> Dict[str, Any]:
+        """``name`` is unique per kind in the workspace. Leave out ``username`` for a workspace template."""
+        return self._c.request("POST", "/v1/templates", json_body={"kind": kind, "name": name, "body": body, "profile_username": username})
+
+    def update(self, template_id: str, *, name: Optional[str] = None, body: Optional[str] = None, username: Optional[str] = _UNSET) -> Dict[str, Any]:
+        """Send only what changes; ``username=None`` makes it a workspace template."""
+        patch = _Exact()
+        if name is not None:
+            patch["name"] = name
+        if body is not None:
+            patch["body"] = body
+        if username is not _UNSET:
+            patch["profile_username"] = username
+        return self._c.request("PATCH", f"/v1/templates/{parse.quote(template_id)}", json_body=patch)
+
+    def delete(self, template_id: str) -> Dict[str, Any]:
+        return self._c.request("DELETE", f"/v1/templates/{parse.quote(template_id)}")
+
+
+class _Clips(_Group):
+    """AI clips: the 3 to 5 best moments of a long video (30 seconds to 60 minutes), each cut to 9:16 and kept in the
+    media library. One AI credit per started 5 minutes of video, charged when the job completes."""
+
+    def create(self, media_id: str) -> Dict[str, Any]:
+        return self._c.request("POST", "/v1/clips", json_body={"media_id": media_id})
+
+    def get(self, job_id: str) -> Dict[str, Any]:
+        return self._c.request("GET", f"/v1/clips/{parse.quote(job_id)}")
+
+    def list(self, *, media_id: Optional[str] = None, limit: Optional[int] = None) -> Dict[str, Any]:
+        return self._c.request("GET", "/v1/clips", query={"media_id": media_id, "limit": limit})
+
+    def wait(self, job_id: str, timeout: float = 1800) -> Dict[str, Any]:
+        """Polls every 5 seconds until the job completes or fails, or ``timeout`` seconds pass."""
+        until = time.monotonic() + timeout
+        while True:
+            r = self.get(job_id)
+            if r.get("status") in ("completed", "failed") or time.monotonic() > until:
+                return r
+            time.sleep(5)
+
+
+class _Competitors(_Group):
+    """Public YouTube, Bluesky and Mastodon accounts you follow, with their numbers read once a day."""
+
+    def list(self) -> Dict[str, Any]:
+        return self._c.request("GET", "/v1/competitors")
+
+    def add(self, account: str, platform: Optional[str] = None) -> Dict[str, Any]:
+        """By its link, or a handle with ``platform`` (``youtube``, ``bluesky`` or ``mastodon``)."""
+        return self._c.request("POST", "/v1/competitors", json_body={"account": account, "platform": platform})
+
+    def history(self, competitor_id: str, days: Optional[int] = None) -> Dict[str, Any]:
+        """Its numbers per day over the last ``days`` (default 30), oldest first."""
+        return self._c.request("GET", f"/v1/competitors/{parse.quote(competitor_id)}/history", query={"days": days})
+
+    def remove(self, competitor_id: str) -> Dict[str, Any]:
+        """Stops following it and deletes its kept numbers."""
+        return self._c.request("DELETE", f"/v1/competitors/{parse.quote(competitor_id)}")
 
 
 def verify_webhook(raw_body: Union[str, bytes], signature: Optional[str], timestamp: Optional[str], secret: str, tolerance: int = 300) -> bool:

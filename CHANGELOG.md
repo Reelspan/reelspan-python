@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.12.0
+
+- `posts.validate(user, platforms, kind=..., ...)`: runs the publish checks for each network without publishing,
+  storing or counting anything. Takes the same fields as the publish methods; name media by id (`video_media_id`,
+  `photo_media_ids`, `document_media_id`) or URL (`video`, `photos`, `document`), and for a URL say what it holds in
+  `media` (`size_bytes`, `duration_seconds`, `width`, `height`). Returns `ok` and each network's errors and warnings.
+- `short_links.create / list / get / delete`: short links to an address with UTM tags, with clicks per day.
+- `bio.get / set / add_link / remove_link`: a profile's link-in-bio page and its links, with their clicks.
+- `evergreen.list / get / set / stop`: send a published post again every few weeks.
+- `templates.list / get / create / update / delete`: saved captions, hashtag groups and first comments.
+- `clips.create / get / list / wait`: AI clips cut from a long video into the media library.
+- `competitors.list / add / history / remove`: public YouTube, Bluesky and Mastodon accounts and their numbers
+  per day.
+
 ## 1.11.0
 
 - `tiktok.inbox_cleared(username)`: when TikTok says an account's inbox is full, Reelspan now pauses posts to that
